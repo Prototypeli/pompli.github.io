@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14171C">
+<meta name="apple-mobile-web-app-title" content="Pompes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Pompes</title>
+<style>
+:root{
+  --ink:#14171C;
+  --slate:#1D222A;
+  --raise:#242B35;
+  --line:#2C333E;
+  --chalk:#E8E4DA;
+  --dim:#78828F;
+  --mark:#E5A33C;
+  --knee:#6E8FA8;
+  --mono: ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--ink);color:var(--chalk);
+  font-family:var(--sans);font-size:16px;line-height:1.4;
+  padding:0 20px calc(28px + env(safe-area-inset-bottom));
+  padding-top:calc(14px + env(safe-area-inset-top));
+  max-width:560px;margin-inline:auto;
+  -webkit-user-select:none;user-select:none;
+}
+body.manual{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.wordmark{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.daypick{font-family:var(--mono);font-size:13px;color:var(--chalk);letter-spacing:.02em;
+  border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.daypick.past{border-color:var(--mark);color:var(--mark)}
+.more{font-size:18px;color:var(--dim);padding:2px 6px;letter-spacing:.1em}
+
+.nudge{margin-top:10px;font-size:12.5px;color:var(--mark);opacity:.85}
+.nudge button{text-decoration:underline;font-weight:600}
+
+.restore{display:block;width:100%;margin-top:14px;background:var(--slate);border:1px dashed var(--line);
+  border-radius:14px;padding:15px;text-align:left;font-size:14px;line-height:1.45;color:var(--dim)}
+.restore[hidden]{display:none}
+.restore b{color:var(--mark);font-weight:600}
+
+.board{margin:26px 0 4px;min-height:96px;display:flex;align-items:flex-end}
+.eq{font-family:var(--mono);font-size:30px;line-height:1.22;letter-spacing:-.02em;
+  word-spacing:.06em;overflow-wrap:anywhere}
+.eq .op{color:var(--dim);margin:0 .18em}
+.eq .knees{color:var(--knee)}
+.eq .bloc{color:var(--dim)}
+.eq .sum{color:var(--mark);font-weight:600;white-space:nowrap}
+.eq .fresh{display:inline-block;animation:pop .26s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+.empty{font-family:var(--sans);font-size:16px;color:var(--dim);line-height:1.45}
+
+.rule{height:1px;background:var(--line);margin:18px 0 20px}
+
+.big{width:100%;background:var(--mark);color:#14171C;border-radius:16px;
+  padding:20px 0;font-family:var(--mono);font-size:27px;font-weight:700;letter-spacing:-.01em}
+.big:active{transform:scale(.985)}
+.big.knees{background:var(--knee);color:#0F1418}
+
+.chips{display:flex;gap:8px;margin-top:10px}
+.chip{flex:1;background:var(--slate);border:1px solid var(--line);border-radius:12px;
+  padding:13px 0;font-family:var(--mono);font-size:17px;text-align:center}
+.chip:active{background:var(--raise)}
+.chip.other{font-family:var(--sans);font-size:14px;color:var(--dim)}
+
+.kneerow{display:flex;justify-content:flex-end;margin-top:12px}
+.toggle{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+  border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:600}
+.toggle.on{color:var(--knee);border-color:var(--knee)}
+
+.custom{display:none;gap:8px;margin-top:10px}
+.custom.open{display:flex}
+.custom input{flex:1;min-width:0;background:var(--slate);border:1px solid var(--line);
+  color:var(--chalk);border-radius:12px;padding:14px 16px;font-family:var(--mono);font-size:17px;
+  -webkit-user-select:text;user-select:text}
+.custom button{background:var(--raise);border-radius:12px;padding:0 22px;font-weight:600;font-size:15px}
+
+.setslabel{margin-top:24px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.sets{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.set{font-family:var(--mono);font-size:15px;background:var(--slate);border:1px solid var(--line);
+  border-radius:9px;padding:7px 12px;min-width:44px;text-align:center}
+.set.k{color:var(--knee);border-color:#2E3B45}
+.set.b{color:var(--dim);font-style:italic}
+.set.arm{background:#3A2429;border-color:#6B3540;color:#F0B3B8}
+
+.strip{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:34px}
+.bar{flex:1;background:var(--line);border-radius:1px;min-height:2px}
+.bar.has{background:#4A5766}
+.bar.now{background:var(--mark)}
+.striplab{display:flex;justify-content:space-between;margin-top:8px;
+  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:26px}
+.cell{background:var(--ink);padding:15px 14px}
+.cellk{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.cellv{font-family:var(--mono);font-size:24px;margin-top:5px;letter-spacing:-.02em}
+.cellv small{font-size:13px;color:var(--dim);margin-left:3px;font-family:var(--sans)}
+
+.hhead{display:flex;align-items:baseline;justify-content:space-between;margin-top:34px}
+.htitle{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.htot{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.hrow{display:flex;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:14px}
+.hdate{color:var(--dim);flex:0 0 46px;font-size:13px}
+.hform{flex:1;color:#B9C0CA;overflow-wrap:anywhere}
+.hform .knees{color:var(--knee)}
+.hform .bloc{color:var(--dim)}
+.hsum{color:var(--chalk);font-weight:600}
+.hrow.today .hsum{color:var(--mark)}
+.more-btn{width:100%;padding:16px 0;font-size:13px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+
+/* ---------- barre de sauvegarde manuelle ---------- */
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:15;max-width:560px;margin-inline:auto;
+  background:rgba(29,34,42,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  padding:12px 20px calc(12px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:12px}
+.savebar[hidden]{display:none}
+.sbtxt{flex:1;font-size:12.5px;line-height:1.35;color:var(--dim)}
+.sbtxt b{color:var(--chalk);font-weight:600;display:block;font-size:13px}
+.sbbtn{background:var(--mark);color:#14171C;border-radius:11px;padding:12px 18px;font-weight:700;font-size:15px;white-space:nowrap}
+.sbbtn.done{background:#3D4C3A;color:#B5D6AC}
+
+.veil{position:fixed;inset:0;background:rgba(8,10,13,.72);display:none;z-index:20}
+.veil.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--slate);
+  border-top:1px solid var(--line);border-radius:20px 20px 0 0;
+  padding:22px 20px calc(26px + env(safe-area-inset-bottom));
+  max-width:560px;margin-inline:auto;display:none;max-height:88vh;overflow:auto}
+.sheet.open{display:block}
+.sheet h2{margin:0 0 16px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.act{display:block;width:100%;text-align:left;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px}
+.act.danger{color:#E08A8A}
+.act.last{border-bottom:none}
+.dtrow{display:flex;gap:8px;margin-bottom:14px}
+.dtrow button{flex:1;background:var(--raise);border-radius:12px;padding:13px 0;text-align:center;font-size:15px}
+.sheet input[type=date]{width:100%;background:var(--raise);border:1px solid var(--line);color:var(--chalk);
+  border-radius:12px;padding:14px 16px;font-family:var(--mono);font-size:16px;-webkit-user-select:text;user-select:text}
+.sheet textarea{width:100%;height:170px;background:var(--ink);border:1px solid var(--line);color:#B9C0CA;
+  border-radius:12px;padding:12px;font-family:var(--mono);font-size:13px;line-height:1.5;
+  -webkit-user-select:text;user-select:text;resize:none;white-space:pre}
+.sheet .go{width:100%;background:var(--mark);color:#14171C;border-radius:12px;padding:15px 0;
+  text-align:center;font-weight:700;margin-top:12px;font-size:16px}
+.sheet .go.done{background:#3D4C3A;color:#B5D6AC}
+.hint{font-size:13px;color:var(--dim);line-height:1.5;margin:0 0 14px}
+.diag{font-family:var(--mono);font-size:12px;line-height:1.9;color:var(--dim);
+  background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:4px}
+.diag i{font-style:normal;color:#8FBF8A}
+.diag u{text-decoration:none;color:#D98A8A}
+.msg{font-size:13px;line-height:1.5;margin-top:12px;padding:11px 13px;border-radius:11px}
+.msg.ok{background:#22301F;color:#B5D6AC}
+.msg.ko{background:#33211F;color:#E8A9A2}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="wordmark">Pompes</span>
+  <span style="display:flex;align-items:center;gap:10px">
+    <button class="daypick" id="daypick">—</button>
+    <button class="more" id="menu" aria-label="Réglages">···</button>
+  </span>
+</div>
+<div id="nudge"></div>
+<button class="restore" id="restore" hidden></button>
+
+<div class="board"><div class="eq" id="eq"></div></div>
+<div class="rule"></div>
+
+<button class="big" id="big">+ 10</button>
+<div class="chips" id="chips"></div>
+<div class="custom" id="custom">
+  <input id="cval" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="999" placeholder="reps">
+  <button id="cadd">Ajouter</button>
+</div>
+<div class="kneerow"><button class="toggle" id="kneetog">Genoux</button></div>
+
+<div id="setswrap" hidden>
+  <div class="setslabel">Séries — touche pour supprimer</div>
+  <div class="sets" id="sets"></div>
+</div>
+
+<div class="strip" id="strip"></div>
+<div class="striplab"><span>30 derniers jours</span><span id="stripmax"></span></div>
+
+<div class="stats">
+  <div class="cell"><div class="cellk">Suite</div><div class="cellv" id="s-streak">—</div></div>
+  <div class="cell"><div class="cellk">7 jours</div><div class="cellv" id="s-week">—</div></div>
+  <div class="cell"><div class="cellk">Record jour</div><div class="cellv" id="s-best">—</div></div>
+  <div class="cell"><div class="cellk">Meilleure série</div><div class="cellv" id="s-set">—</div></div>
+</div>
+
+<div class="hhead"><span class="htitle">Historique</span><span class="htot" id="htot"></span></div>
+<div id="hist"></div>
+<button class="more-btn" id="showall" hidden>Tout afficher</button>
+
+<div class="savebar" id="savebar" hidden>
+  <span class="sbtxt"><b>Sauvegarde manuelle</b>Copie et colle dans ta note avant de fermer.</span>
+  <button class="sbbtn" id="sb-copy">Copier</button>
+</div>
+
+<div class="veil" id="veil"></div>
+
+<div class="sheet" id="sh-menu">
+  <h2>Réglages</h2>
+  <button class="act" id="a-export">Copier ma sauvegarde</button>
+  <button class="act" id="a-import">Coller une sauvegarde</button>
+  <button class="act" id="a-diag">État du stockage</button>
+  <button class="act danger last" id="a-reset">Tout effacer</button>
+</div>
+
+<div class="sheet" id="sh-date">
+  <h2>Jour à remplir</h2>
+  <div class="dtrow">
+    <button id="d-today">Aujourd'hui</button>
+    <button id="d-yest">Hier</button>
+  </div>
+  <input type="date" id="d-pick">
+</div>
+
+<div class="sheet" id="sh-export">
+  <h2>Ma sauvegarde</h2>
+  <p class="hint">Tout ton historique, dans ta notation. Colle-le dans une note : c'est ton carnet ET ton fichier de sauvegarde.</p>
+  <textarea id="ex-txt" readonly></textarea>
+  <button class="go" id="ex-copy">Copier</button>
+</div>
+
+<div class="sheet" id="sh-import">
+  <h2>Coller une sauvegarde</h2>
+  <p class="hint">Colle le texte copié depuis ta note. Il remplacera l'historique actuel.</p>
+  <textarea id="im-txt" placeholder="POMPES 1&#10;30/07/26 6x10+8=68"></textarea>
+  <button class="go" id="im-go">Restaurer</button>
+  <div id="im-msg"></div>
+</div>
+
+<div class="sheet" id="sh-diag">
+  <h2>État du stockage</h2>
+  <p class="hint">Ce que ton lecteur HTML autorise. Si tout est rouge, la sauvegarde manuelle est la seule option.</p>
+  <div class="diag" id="diag"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ======================================================================
+   1. COUCHE DE STOCKAGE — essaie tout, et dit ce qui a marché
+   ====================================================================== */
+var KEY="pompes.v1";
+var DIAG={proto:"",origin:"",ls:0,ss:0,ck:0,idb:0,hash:0};
+var active=[];      /* mécanismes qui ont accepté l'écriture */
+var data={days:{}};
+
+function standalone(){
+  try{
+    if(navigator.standalone) return true;
+    return !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  }catch(e){ return false; }
+}
+function probe(){
+  DIAG.proto=location.protocol||"?";
+  try{ DIAG.origin=(window.origin||location.origin||"null"); }catch(e){ DIAG.origin="null"; }
+  try{ localStorage.setItem("_t","1"); localStorage.removeItem("_t"); DIAG.ls=1; }catch(e){ DIAG.ls=0; }
+  try{ sessionStorage.setItem("_t","1"); sessionStorage.removeItem("_t"); DIAG.ss=1; }catch(e){ DIAG.ss=0; }
+  try{ document.cookie="_t=1;path=/"; DIAG.ck=document.cookie.indexOf("_t=1")>=0?1:0; }catch(e){ DIAG.ck=0; }
+  try{ DIAG.idb=(window.indexedDB)?1:0; }catch(e){ DIAG.idb=0; }
+  try{ history.replaceState(null,"",location.href.split("#")[0]+"#_t"); DIAG.hash=1;
+       history.replaceState(null,"",location.href.split("#")[0]); }catch(e){ DIAG.hash=0; }
+}
+
+/* --- cookie (petit mais suffisant : l'historique compressé fait ~1 ko) --- */
+function ckSet(v){
+  try{
+    var e=new Date(); e.setFullYear(e.getFullYear()+5);
+    document.cookie=KEY+"="+encodeURIComponent(v)+";expires="+e.toUTCString()+";path=/;SameSite=Lax";
+    return document.cookie.indexOf(KEY+"=")>=0;
+  }catch(e){ return false; }
+}
+function ckGet(){
+  try{
+    var m=document.cookie.match(new RegExp("(?:^|; )"+KEY+"=([^;]*)"));
+    return m?decodeURIComponent(m[1]):null;
+  }catch(e){ return null; }
+}
+
+/* --- IndexedDB (asynchrone : lu après le premier affichage) --- */
+var idb=null;
+function idbOpen(){
+  return new Promise(function(res){
+    if(!window.indexedDB) return res(null);
+    var rq;
+    try{ rq=indexedDB.open("pompes",1); }catch(e){ return res(null); }
+    rq.onupgradeneeded=function(){ try{ rq.result.createObjectStore("kv"); }catch(e){} };
+    rq.onsuccess=function(){ idb=rq.result; res(idb); };
+    rq.onerror=function(){ res(null); };
+    setTimeout(function(){ res(idb); },1200);
+  });
+}
+function idbSet(v){
+  if(!idb)return;
+  try{ idb.transaction("kv","readwrite").objectStore("kv").put(v,KEY); }catch(e){}
+}
+function idbGet(){
+  return new Promise(function(res){
+    if(!idb)return res(null);
+    try{
+      var rq=idb.transaction("kv","readonly").objectStore("kv").get(KEY);
+      rq.onsuccess=function(){ res(rq.result||null); };
+      rq.onerror=function(){ res(null); };
+    }catch(e){ res(null); }
+  });
+}
+
+/* --- hash de l'URL : survit à un rechargement de page --- */
+function hashSet(v){
+  try{ history.replaceState(null,"",location.href.split("#")[0]+"#d="+encodeURIComponent(v)); return true; }
+  catch(e){ return false; }
+}
+function hashGet(){
+  try{
+    var h=location.hash||"";
+    if(h.indexOf("#d=")!==0)return null;
+    return decodeURIComponent(h.slice(3));
+  }catch(e){ return null; }
+}
+
+function save(){
+  var txt=enc();
+  active=[];
+  try{ localStorage.setItem(KEY,txt); active.push("localStorage"); }catch(e){}
+  try{ sessionStorage.setItem(KEY,txt); active.push("sessionStorage"); }catch(e){}
+  if(ckSet(txt)) active.push("cookie");
+  idbSet(txt); if(idb) active.push("indexedDB");
+  if(hashSet(txt)) active.push("URL");
+  updateSaveBar();
+}
+function readSync(){
+  var v=null;
+  try{ v=localStorage.getItem(KEY); }catch(e){}
+  if(!v){ try{ v=sessionStorage.getItem(KEY); }catch(e){} }
+  if(!v) v=ckGet();
+  if(!v) v=hashGet();
+  return v;
+}
+/* le stockage est-il vraiment durable ? cookie et localStorage le sont ; le hash et sessionStorage non */
+function durable(){
+  return active.indexOf("localStorage")>=0 || active.indexOf("cookie")>=0 || active.indexOf("indexedDB")>=0;
+}
+
+/* ======================================================================
+   2. FORMAT TEXTE — lisible dans tes notes, et relisible par l'appli
+      POMPES 1
+      30/07/26 6x10+8=68        6 séries de 10, puis 8
+      26/11/25 6x8+12g=60       g = genoux
+      28/07/26 [43]=43          [ ] = total seul, séries inconnues
+   ====================================================================== */
+function enc(){
+  var keys=Object.keys(data.days).filter(function(k){return total(k)>0;}).sort();
+  var out=["POMPES 1"];
+  keys.forEach(function(k){
+    var p=k.split("-");
+    var terms=groups(data.days[k]).map(function(x){
+      var s=x.n>1?(x.n+"x"+x.r):(""+x.r);
+      if(x.k)s+="g";
+      if(x.b)s="["+s+"]";
+      return s;
+    });
+    out.push(p[2]+"/"+p[1]+"/"+p[0].slice(2)+" "+terms.join("+")+"="+total(k));
+  });
+  return out.join("\n");
+}
+function dec(txt){
+  txt=String(txt||"").trim();
+  if(txt.charAt(0)==="{"){                        /* ancienne sauvegarde JSON */
+    var o=JSON.parse(txt);
+    if(!o||!o.days)throw new Error("format");
+    return {days:o.days,count:Object.keys(o.days).length,bad:0};
+  }
+  var days={},count=0,bad=0;
+  txt.split(/\r?\n/).forEach(function(ln){
+    ln=ln.trim(); if(!ln)return;
+    var m=ln.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-\u2013:]?\s*(.+)$/);
+    if(!m)return;
+    var yy=m[3].length===2?("20"+m[3]):m[3];
+    var k=yy+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0");
+    var rest=m[4], eq=rest.lastIndexOf("=");
+    var check=eq>=0?parseInt(rest.slice(eq+1),10):NaN;
+    var body=eq>=0?rest.slice(0,eq):rest;
+    var arr=[];
+    body.split("+").forEach(function(t){
+      t=t.trim(); if(!t)return;
+      var bloc=false;
+      if(t.charAt(0)==="["){ bloc=true; t=t.replace(/[\[\]]/g,"").trim(); }
+      var knee=/g$/i.test(t); if(knee)t=t.slice(0,-1).trim();
+      var mm=t.match(/^(\d+)\s*[x*\u00D7]\s*(\d+)$/i);
+      var n=1,r;
+      if(mm){ n=+mm[1]; r=+mm[2]; } else { r=parseInt(t,10); }
+      if(!r||isNaN(r)||n<1||n>200)return;
+      for(var i=0;i<n;i++){ var o={r:r}; if(knee)o.k=1; if(bloc)o.b=1; arr.push(o); }
+    });
+    if(arr.length){
+      days[k]=arr; count++;
+      if(!isNaN(check)&&arr.reduce(function(a,x){return a+x.r;},0)!==check) bad++;
+    }
+  });
+  if(!count)throw new Error("vide");
+  return {days:days,count:count,bad:bad};
+}
+
+/* ======================================================================
+   3. AMORÇAGE — ton ancien carnet
+   ====================================================================== */
+var SEED=
+"POMPES 1\n"+
+"11/11/25 5x10+[20]=70\n"+
+"12/11/25 5x10+[30]=80\n"+
+"13/11/25 6x10+[20]=80\n"+
+"16/11/25 6x10+7=67\n"+
+"26/11/25 6x8+12g=60\n"+
+"27/11/25 6x8+12g=60\n"+
+"29/11/25 11=11\n"+
+"14/04/26 5x7=35\n"+
+"15/04/26 5x6+3=33\n"+
+"16/04/26 5=5\n"+
+"17/04/26 8x2+7+5x4+6=49\n"+
+"18/04/26 5x8+3+7=50\n"+
+"28/04/26 5x6+3+5+4+2+11=55\n"+
+"29/04/26 5x5=25\n"+
+"30/04/26 5x6+3+5+4+7+11=60\n"+
+"01/05/26 13=13\n"+
+"02/05/26 19=19\n"+
+"11/05/26 4x10+10=50\n"+
+"23/05/26 4x10+15=55\n"+
+"10/06/26 [50]=50\n"+
+"11/06/26 [50]=50\n"+
+"13/06/26 [55]=55\n"+
+"20/07/26 6x6=36\n"+
+"28/07/26 [43]=43";
+
+/* ======================================================================
+   4. DATES ET CALCULS
+   ====================================================================== */
+function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fromKey(k){var p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+var DAYS=["dim","lun","mar","mer","jeu","ven","sam"];
+function label(k){var d=fromKey(k);return DAYS[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");}
+function shortDate(k){var p=k.split("-");return p[2]+"/"+p[1];}
+var today=key(new Date());
+var cur=today;
+
+function sets(k){return data.days[k]||[];}
+function total(k){return sets(k).reduce(function(a,s){return a+s.r;},0);}
+function fmt(n){return n.toLocaleString("fr-FR");}
+function groups(list){
+  var g=[];
+  for(var i=0;i<list.length;i++){
+    var s=list[i],last=g[g.length-1];
+    if(last&&last.r===s.r&&!!last.k===!!s.k&&!!last.b===!!s.b)last.n++;
+    else g.push({r:s.r,n:1,k:s.k,b:s.b});
+  }
+  return g;
+}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function formulaHTML(list,freshIdx){
+  var g=groups(list),out=[],seen=0;
+  for(var i=0;i<g.length;i++){
+    var x=g[i],cls=x.k?"knees":(x.b?"bloc":"");
+    var txt=x.n>1?(x.n+" \u00D7 "+x.r):(""+x.r);
+    var isFresh=(freshIdx!=null&&freshIdx>=seen&&freshIdx<seen+x.n);
+    seen+=x.n;
+    out.push('<span class="'+cls+(isFresh?" fresh":"")+'">'+esc(txt)+"</span>");
+  }
+  return out.join('<span class="op">+</span>');
+}
+
+/* ======================================================================
+   5. AFFICHAGE
+   ====================================================================== */
+var fresh=null,knees=false,showAll=false;
+
+function render(){
+  var dp=document.getElementById("daypick");
+  dp.textContent=(cur===today?"aujourd'hui":label(cur));
+  dp.className="daypick"+(cur===today?"":" past");
+
+  var list=sets(cur),t=total(cur),eq=document.getElementById("eq");
+  if(!list.length){
+    eq.innerHTML='<span class="empty">Aucune série pour ce jour.<br>Touche le bouton après chaque série.</span>';
+  }else{
+    eq.innerHTML=formulaHTML(list,fresh)+'<span class="op">=</span><span class="sum">'+t+"</span>";
+  }
+  fresh=null;
+
+  document.getElementById("big").textContent="+ "+nextVal();
+  document.getElementById("big").className="big"+(knees?" knees":"");
+  var ch=document.getElementById("chips");ch.innerHTML="";
+  suggest().filter(function(v){return v!==nextVal();}).slice(0,3).forEach(function(v){
+    var b=document.createElement("button");
+    b.className="chip";b.textContent=v;
+    b.onclick=function(e){e.stopPropagation();add(v);};
+    ch.appendChild(b);
+  });
+  var o=document.createElement("button");
+  o.className="chip other";o.textContent="autre";
+  o.onclick=function(e){
+    e.stopPropagation();
+    var c=document.getElementById("custom");
+    c.classList.toggle("open");
+    if(c.classList.contains("open"))document.getElementById("cval").focus();
+  };
+  ch.appendChild(o);
+
+  var wrap=document.getElementById("setswrap"),sc=document.getElementById("sets");
+  wrap.hidden=!list.length;sc.innerHTML="";
+  list.forEach(function(s,i){
+    var b=document.createElement("button");
+    b.className="set"+(s.k?" k":"")+(s.b?" b":"");
+    b.textContent=s.r;
+    b.onclick=function(ev){
+      ev.stopPropagation();
+      if(b.classList.contains("arm")){ list.splice(i,1); save(); render(); }
+      else{ disarm(); b.classList.add("arm"); b.textContent="\u2715"; }
+    };
+    sc.appendChild(b);
+  });
+
+  renderStrip();renderStats();renderHist();
+}
+function disarm(){
+  var a=document.querySelectorAll(".set.arm"),i;
+  for(i=0;i<a.length;i++)a[i].classList.remove("arm");
+  var l=sets(cur),all=document.querySelectorAll("#sets .set");
+  for(i=0;i<all.length;i++)if(l[i])all[i].textContent=l[i].r;
+}
+document.body.addEventListener("click",disarm);
+
+function renderStrip(){
+  var el=document.getElementById("strip");el.innerHTML="";
+  var vals=[],base=new Date(),i;
+  for(i=29;i>=0;i--){var d=new Date(base);d.setDate(d.getDate()-i);vals.push({k:key(d),v:total(key(d))});}
+  var mx=Math.max.apply(null,vals.map(function(x){return x.v;}).concat([1]));
+  vals.forEach(function(x){
+    var b=document.createElement("div");
+    b.className="bar"+(x.v?" has":"")+(x.k===today?" now":"");
+    b.style.height=x.v?Math.max(3,Math.round(x.v/mx*46))+"px":"2px";
+    el.appendChild(b);
+  });
+  document.getElementById("stripmax").textContent="max "+mx;
+}
+function renderStats(){
+  var keys=Object.keys(data.days).filter(function(k){return total(k)>0;}).sort();
+  var st=0,d=new Date();
+  if(!total(key(d)))d.setDate(d.getDate()-1);
+  while(total(key(d))>0){st++;d.setDate(d.getDate()-1);}
+  document.getElementById("s-streak").innerHTML=st+'<small>j</small>';
+  var w=0,b2=new Date(),i;
+  for(i=0;i<7;i++){var dd=new Date(b2);dd.setDate(dd.getDate()-i);w+=total(key(dd));}
+  document.getElementById("s-week").textContent=fmt(w);
+  var best=0,bs=0,tt=0;
+  keys.forEach(function(k){
+    best=Math.max(best,total(k));tt+=total(k);
+    sets(k).forEach(function(s){if(!s.b)bs=Math.max(bs,s.r);});
+  });
+  document.getElementById("s-best").textContent=fmt(best);
+  document.getElementById("s-set").textContent=bs||"—";
+  document.getElementById("htot").textContent=fmt(tt)+" au total";
+}
+function renderHist(){
+  var keys=Object.keys(data.days).filter(function(k){return total(k)>0;}).sort().reverse();
+  var h=document.getElementById("hist");h.innerHTML="";
+  (showAll?keys:keys.slice(0,14)).forEach(function(k){
+    var row=document.createElement("div");
+    row.className="hrow"+(k===today?" today":"");
+    row.innerHTML='<span class="hdate">'+shortDate(k)+'</span><span class="hform">'+
+      formulaHTML(sets(k),null)+'</span><span class="hsum">'+total(k)+'</span>';
+    row.onclick=function(){cur=k;showAll=false;window.scrollTo({top:0,behavior:"smooth"});render();};
+    h.appendChild(row);
+  });
+  var sa=document.getElementById("showall");
+  sa.hidden=showAll||keys.length<=14;
+  sa.textContent="Tout afficher ("+keys.length+" jours)";
+}
+document.getElementById("showall").onclick=function(e){e.stopPropagation();showAll=true;renderHist();};
+
+function suggest(){
+  var count={},base=new Date(),i;
+  for(i=0;i<21;i++){
+    var d=new Date(base);d.setDate(d.getDate()-i);
+    sets(key(d)).forEach(function(s){if(!s.b)count[s.r]=(count[s.r]||0)+1;});
+  }
+  var arr=Object.keys(count).map(Number).sort(function(a,b){return count[b]-count[a];});
+  [10,8,5].forEach(function(v){if(arr.indexOf(v)<0)arr.push(v);});
+  return arr;
+}
+function nextVal(){
+  var l=sets(cur),i;
+  for(i=l.length-1;i>=0;i--)if(!l[i].b)return l[i].r;
+  return suggest()[0]||10;
+}
+function add(r){
+  r=Math.round(r);
+  if(!r||isNaN(r))return;
+  r=Math.max(1,Math.min(999,r));
+  if(!data.days[cur])data.days[cur]=[];
+  var o={r:r};if(knees)o.k=1;
+  data.days[cur].push(o);
+  fresh=data.days[cur].length-1;
+  save();render();
+  try{if(navigator.vibrate)navigator.vibrate(8);}catch(e){}
+}
+document.getElementById("big").onclick=function(e){e.stopPropagation();add(nextVal());};
+document.getElementById("cadd").onclick=function(e){
+  e.stopPropagation();
+  var i=document.getElementById("cval");
+  add(parseInt(i.value,10));i.value="";i.blur();
+  document.getElementById("custom").classList.remove("open");
+};
+document.getElementById("cval").addEventListener("keydown",function(e){
+  if(e.key==="Enter")document.getElementById("cadd").click();
+});
+document.getElementById("kneetog").onclick=function(e){
+  e.stopPropagation();knees=!knees;
+  this.className="toggle"+(knees?" on":"");
+  document.getElementById("big").className="big"+(knees?" knees":"");
+};
+
+/* ======================================================================
+   6. BARRE DE SAUVEGARDE + COPIE
+   ====================================================================== */
+function copyText(t,btn,okLabel){
+  var ta=document.createElement("textarea");
+  ta.value=t;
+  ta.setAttribute("readonly","");
+  ta.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px";
+  document.body.appendChild(ta);
+  var ok=false;
+  try{
+    ta.focus();ta.select();ta.setSelectionRange(0,999999);
+    ok=document.execCommand("copy");
+  }catch(e){}
+  document.body.removeChild(ta);
+  if(!ok&&navigator.clipboard){
+    try{ navigator.clipboard.writeText(t); ok=true; }catch(e){}
+  }
+  if(btn){
+    var old=btn.textContent;
+    btn.textContent=ok?(okLabel||"Copié"):"Sélectionne le texte";
+    btn.classList.toggle("done",ok);
+    setTimeout(function(){btn.textContent=old;btn.classList.remove("done");},1600);
+  }
+  return ok;
+}
+var booted=false;
+function updateSaveBar(){
+  if(!booted)return;
+  var bar=document.getElementById("savebar"),dead=!durable();
+  bar.hidden=!dead;
+  document.body.classList.toggle("manual",dead);
+}
+document.getElementById("sb-copy").onclick=function(e){
+  e.stopPropagation();copyText(enc(),this,"Copié \u2713");
+};
+
+/* ======================================================================
+   7. FEUILLES
+   ====================================================================== */
+function openSheet(id){
+  document.getElementById("veil").classList.add("open");
+  document.getElementById(id).classList.add("open");
+}
+function closeAll(){
+  document.getElementById("veil").classList.remove("open");
+  var s=document.querySelectorAll(".sheet"),i;
+  for(i=0;i<s.length;i++)s[i].classList.remove("open");
+}
+document.getElementById("veil").onclick=closeAll;
+document.getElementById("menu").onclick=function(e){e.stopPropagation();openSheet("sh-menu");};
+document.getElementById("daypick").onclick=function(e){
+  e.stopPropagation();document.getElementById("d-pick").value=cur;openSheet("sh-date");
+};
+document.getElementById("d-today").onclick=function(e){e.stopPropagation();cur=today;closeAll();render();};
+document.getElementById("d-yest").onclick=function(e){
+  e.stopPropagation();var d=new Date();d.setDate(d.getDate()-1);cur=key(d);closeAll();render();
+};
+document.getElementById("d-pick").onchange=function(){if(this.value){cur=this.value;closeAll();render();}};
+
+document.getElementById("a-export").onclick=function(e){
+  e.stopPropagation();closeAll();
+  document.getElementById("ex-txt").value=enc();
+  openSheet("sh-export");
+};
+document.getElementById("ex-copy").onclick=function(e){
+  e.stopPropagation();copyText(enc(),this,"Copié \u2713");
+};
+document.getElementById("a-import").onclick=function(e){
+  e.stopPropagation();closeAll();
+  document.getElementById("im-msg").innerHTML="";
+  openSheet("sh-import");
+};
+document.getElementById("im-go").onclick=function(e){
+  e.stopPropagation();
+  var v=document.getElementById("im-txt").value,box=document.getElementById("im-msg");
+  try{
+    var r=dec(v);
+    data={days:r.days};save();showAll=false;cur=today;render();
+    box.className="msg ok";
+    box.textContent=r.count+" jour"+(r.count>1?"s":"")+" restauré"+(r.count>1?"s":"")+
+      (r.bad?" \u2014 attention : "+r.bad+" ligne(s) dont le total ne correspond pas à la somme des séries.":".");
+    setTimeout(closeAll,r.bad?3200:1100);
+  }catch(err){
+    box.className="msg ko";
+    box.textContent="Texte illisible. Chaque ligne doit ressembler à : 30/07/26 6x10+8=68";
+  }
+};
+document.getElementById("a-diag").onclick=function(e){
+  e.stopPropagation();closeAll();
+  function m(ok){return ok?"<i>disponible</i>":"<u>bloqué</u>";}
+  document.getElementById("diag").innerHTML=
+    "mode&nbsp;: "+(standalone()?"<i>app install\u00e9e</i>":"navigateur")+"<br>"+
+    "protocole&nbsp;: "+esc(DIAG.proto)+"<br>"+
+    "origine&nbsp;: "+esc(DIAG.origin)+"<br>"+
+    "localStorage&nbsp;: "+m(DIAG.ls)+"<br>"+
+    "sessionStorage&nbsp;: "+m(DIAG.ss)+"<br>"+
+    "cookies&nbsp;: "+m(DIAG.ck)+"<br>"+
+    "indexedDB&nbsp;: "+m(!!idb)+"<br>"+
+    "URL modifiable&nbsp;: "+m(DIAG.hash)+"<br>"+
+    "\u2192 en cours&nbsp;: "+(active.length?esc(active.join(", ")):"<u>rien</u>")+"<br>"+
+    "\u2192 durable&nbsp;: "+m(durable());
+  openSheet("sh-diag");
+};
+document.getElementById("a-reset").onclick=function(e){
+  e.stopPropagation();
+  if(!confirm("Effacer tout l'historique ? Rien ne sera récupérable."))return;
+  data={days:{}};save();closeAll();cur=today;showAll=false;render();
+};
+document.getElementById("restore").onclick=function(e){
+  e.stopPropagation();document.getElementById("a-import").click();
+};
+
+/* ======================================================================
+   8. DÉMARRAGE
+   ====================================================================== */
+probe();
+
+var found=readSync(),firstRun=false;
+if(found){
+  try{ data={days:dec(found).days}; }catch(e){ data={days:{}}; }
+}else{
+  firstRun=true;
+  data={days:dec(SEED).days};
+}
+
+(function nightNudge(){
+  var h=new Date().getHours();
+  if(h<5){
+    var y=new Date();y.setDate(y.getDate()-1);
+    var yk=key(y);
+    document.getElementById("nudge").innerHTML=
+      'Il est '+h+'h. <button id="tolast">Noter sur '+label(yk)+' \u2192</button>';
+    document.getElementById("tolast").onclick=function(e){
+      e.stopPropagation();cur=yk;render();document.getElementById("nudge").innerHTML="";
+    };
+  }
+})();
+
+save();          /* détecte immédiatement ce qui fonctionne */
+render();
+
+/* IndexedDB est asynchrone : on attend son verdict avant d'annoncer quoi que ce soit */
+function settle(){
+  booted=true;
+  save();
+  render();
+  if(!durable()){
+    var r=document.getElementById("restore");
+    r.hidden=false;
+    r.innerHTML="Ton lecteur HTML n'autorise aucune sauvegarde durable. Garde ton historique dans "+
+                "une note et <b>colle-le ici</b> en ouvrant l'appli.";
+  }
+}
+idbOpen().then(function(){
+  if(!idb){ settle(); return; }
+  return idbGet().then(function(v){
+    if(v&&firstRun){
+      try{ var r=dec(v); if(r.count) data={days:r.days}; }catch(e){}
+    }
+    settle();
+  });
+}).catch(settle);
+setTimeout(function(){ if(!booted) settle(); },1600);
+
+/* service worker : rend l'appli utilisable hors ligne une fois install\u00e9e */
+if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
+  try{ navigator.serviceWorker.register("sw.js"); }catch(e){}
+}
+</script>
+</body>
+</html>

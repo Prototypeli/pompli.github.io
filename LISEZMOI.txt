@@ -1,0 +1,41 @@
+POMPES — version installable
+============================
+
+index.html              l'appli
+manifest.webmanifest    nom, icône, plein écran
+sw.js                   cache hors ligne
+icon-*.png              icônes
+.nojekyll               fichier VIDE, indispensable sur GitHub Pages
+
+
+SI LE BUILD GITHUB ÉCHOUE
+-------------------------
+GitHub essaie de construire le dépôt avec Jekyll. Le fichier
+.nojekyll (vide) lui dit de ne pas y toucher et de servir les
+fichiers tels quels.
+
+Attention : l'app Fichiers d'iOS masque les fichiers commençant
+par un point. Le plus fiable est de le créer directement sur
+GitHub :
+  Add file > Create new file
+  nom du fichier :  .nojekyll
+  laisser vide, Commit changes
+
+Si ça ne suffit pas, voir workflow-optionnel-pages.yml.
+
+
+INSTALLATION SUR L'IPHONE
+-------------------------
+1. Ouvrir l'adresse du site dans SAFARI
+2. Partager > « Sur l'écran d'accueil »
+3. Lancer depuis l'icône
+4. Vérifier ··· > État du stockage :
+   « mode : app installée » + « localStorage : disponible »
+
+L'appli marche ensuite sans réseau. La page est publique,
+mais tes séries restent sur ton téléphone : rien n'est
+envoyé au serveur.
+
+Au premier lancement, les 24 jours de ton ancien carnet sont
+rechargés. Si tu as noté des choses depuis, fais
+··· > Coller une sauvegarde.

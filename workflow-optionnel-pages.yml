@@ -1,0 +1,32 @@
+# PLAN B — seulement si .nojekyll ne suffit pas.
+#
+# 1. Dans le dépôt : Add file > Create new file
+# 2. Nommer le fichier :  .github/workflows/pages.yml
+# 3. Coller tout ce qui suit la ligne "---" et commit
+# 4. IMPORTANT : Settings > Pages > Source = "GitHub Actions"
+#    (sinon ce workflow échouera au moment du déploiement)
+---
+name: Deploiement Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
